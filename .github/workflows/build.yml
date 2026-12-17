@@ -13,6 +13,12 @@ on:
       - main
       - master
   workflow_dispatch:
+    inputs:
+      enable_tmate:
+        description: 'Start interactive tmate SSH debugging session'
+        type: boolean
+        required: false
+        default: false
 
 concurrency:
   group: ci-build-${{ github.ref }}
@@ -29,11 +35,11 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
           cache: 'gradle'
 
       - name: Set up Gradle
@@ -97,6 +103,11 @@ jobs:
             echo "IS_PRODUCTION_SIGNED=false" >> $GITHUB_ENV
             echo "ℹ️ Self-signed fallback keystore generated."
           fi
+
+      - name: Setup tmate SSH session (Manual Dispatch)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.enable_tmate }}
+        uses: mxschmitt/action-tmate@v3
+        timeout-minutes: 30
 
       - name: Run Unit & JVM Tests
         run: |
@@ -187,3 +198,8 @@ jobs:
         if: always()
         run: |
           rm -f my-upload-key.jks app/release-keystore.jks
+
+      - name: Setup tmate SSH session (On Failure)
+        if: failure()
+        uses: mxschmitt/action-tmate@v3
+        timeout-minutes: 15
