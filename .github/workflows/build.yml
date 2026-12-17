@@ -104,6 +104,20 @@ jobs:
             echo "ℹ️ Self-signed fallback keystore generated."
           fi
 
+          if [ ! -f "debug.keystore" ]; then
+            echo "Generating fallback debug.keystore for debug build..."
+            keytool -genkeypair \
+              -v \
+              -keystore "debug.keystore" \
+              -alias androiddebugkey \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -storepass android \
+              -keypass android \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
       - name: Setup tmate SSH session (Manual Dispatch)
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.enable_tmate }}
         uses: mxschmitt/action-tmate@v3
@@ -197,7 +211,7 @@ jobs:
       - name: Clean Temporary Keystore
         if: always()
         run: |
-          rm -f my-upload-key.jks app/release-keystore.jks
+          rm -f my-upload-key.jks app/release-keystore.jks debug.keystore
 
       - name: Setup tmate SSH session (On Failure)
         if: failure()
